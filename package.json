@@ -1,0 +1,24 @@
+{
+  "name": "awadh-pharmacy-public-record",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Bilingual public-record website for Awadh Hospital Pharmacy (demonstration record), built with a warm Headspace-inspired design system.",
+  "scripts": {
+    "qr": "node scripts/generate-qr.mjs",
+    "build:html": "node scripts/build.mjs",
+    "poster": "node scripts/build-posters.mjs",
+    "build": "npm run qr && npm run build:html && npm run poster",
+    "serve": "node scripts/serve.mjs",
+    "test:e2e": "node tests/e2e.mjs",
+    "test:assets": "python3 tests/test_assets.py",
+    "test:a11y": "node tests/a11y.mjs",
+    "test": "npm run build && npm run test:e2e && npm run test:assets && npm run test:a11y"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "markdown-it": "^15.3.0",
+    "playwright": "^1.66.1",
+    "qrcode": "^1.5.4"
+  }
+}

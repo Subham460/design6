@@ -1,0 +1,13 @@
+# Dependencies and local tooling
+node_modules/
+.config/
+sample_data/
+
+# QA / build scratch
+.poster-tmp/
+qa-artifacts/
+*.log
+
+# OS noise
+.DS_Store
+Thumbs.db

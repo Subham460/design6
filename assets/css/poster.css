@@ -1,0 +1,841 @@
+/* ==========================================================================
+   A4 counter poster (screen preview + print/PDF).
+   Physical sizes are in mm/pt so the PDF is exactly one A4 portrait page.
+   ========================================================================== */
+
+@font-face {
+  font-family: 'Inter';
+  src: url('../fonts/inter-latin-var.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Noto Sans Devanagari';
+  src: url('../fonts/noto-sans-devanagari-var.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0900-097F, U+1CD0-1CF4, U+1CF7-1CF9, U+200C-200D, U+20A8, U+20B9, U+20F0, U+25CC, U+A830-A839, U+A8E0-A8FF, U+11B00-11B0A;
+}
+
+@font-face {
+  font-family: 'Noto Sans Devanagari';
+  src: url('../fonts/noto-sans-devanagari-latin-var.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  --primary: #0061ef;
+  --primary-deep: #0000ee;
+  --ink: #2d2c2b;
+  --ink-strong: #141313;
+  --ink-soft: #44423f;
+  --ink-muted: #4b4c4d;
+  --ink-meta: #63605d;
+  --canvas: #f9f4f2;
+  --surface: #ffffff;
+  --hairline: #e2ded9;
+  --orb-saffron: #ffce00;
+  --orb-pink: #ffa1cc;
+  --orb-aqua: #00a4ff;
+  --orb-grass: #02873e;
+  --orb-ultraviolet: #3b197f;
+  --font-sans: 'Inter', 'Noto Sans Devanagari', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body.poster-page {
+  background: #ebe5e1;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+p,
+figure,
+dl,
+dd,
+ul {
+  margin: 0;
+}
+
+ul {
+  padding: 0;
+}
+
+a {
+  color: inherit;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.sr-only {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 10px;
+  z-index: 50;
+  padding: 10px 16px;
+  border-radius: 800px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  transform: translateY(-160%);
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+/* ---------- Screen toolbar (excluded from print) ---------- */
+
+.poster-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--hairline);
+  background: var(--canvas);
+}
+
+.poster-toolbar__inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  width: min(100% - 28px, 1280px);
+  margin-inline: auto;
+}
+
+.poster-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.poster-back:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.poster-back .icon {
+  width: 18px;
+  height: 18px;
+  transform: rotate(180deg);
+}
+
+.poster-toolbar__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.poster-toolbar__hint {
+  margin-right: 4px;
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.poster-toolbar .lang-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 8px 13px;
+  border: 1px solid var(--hairline);
+  border-radius: 800px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-decoration: none;
+}
+
+.poster-toolbar .lang-switch:hover {
+  border-color: var(--ink);
+}
+
+.poster-toolbar .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 10px 17px;
+  border: 1px solid transparent;
+  border-radius: 32px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.poster-toolbar .btn--primary {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #fff;
+}
+
+.poster-toolbar .btn--primary:hover {
+  border-color: var(--primary-deep);
+  background: var(--primary-deep);
+}
+
+.poster-toolbar .btn--secondary {
+  border-color: var(--ink);
+  border-radius: 800px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.poster-toolbar .btn--secondary:hover {
+  background: var(--ink);
+  color: #fff;
+}
+
+.poster-toolbar .btn .icon {
+  width: 17px;
+  height: 17px;
+}
+
+.poster-stage {
+  display: flex;
+  justify-content: center;
+  padding: 22px 12px 44px;
+}
+
+.poster-frame {
+  position: relative;
+  flex: none;
+  width: 210mm;
+  height: 297mm;
+}
+
+/* ---------- The poster sheet ---------- */
+
+.poster-sheet {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  width: 210mm;
+  height: 297mm;
+  padding: 11mm 11.5mm 9mm;
+  overflow: hidden;
+  transform-origin: top left;
+  border: 1px solid var(--hairline);
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 9pt;
+  line-height: 1.36;
+  letter-spacing: -0.005em;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.poster-sheet .orb-svg {
+  display: inline-block;
+  flex: none;
+  width: var(--orb-size, 12mm);
+  height: auto;
+  overflow: visible;
+}
+
+.orb-svg--saffron { color: var(--orb-saffron); }
+.orb-svg--pink { color: var(--orb-pink); }
+.orb-svg--aqua { color: var(--orb-aqua); }
+.orb-svg--grass { color: var(--orb-grass); }
+.orb-svg--ultraviolet { color: var(--orb-ultraviolet); }
+
+.poster-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12pt;
+  padding-bottom: 7pt;
+  border-bottom: 0.8pt solid var(--hairline);
+}
+
+.poster-brand {
+  display: flex;
+  align-items: center;
+  gap: 7pt;
+  min-width: 0;
+}
+
+.poster-brand__name {
+  font-size: 12.5pt;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+}
+
+.poster-brand__sub {
+  margin-top: 2pt;
+  color: var(--ink-muted);
+  font-size: 8pt;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.poster-label {
+  flex: none;
+  padding: 4pt 9pt;
+  border: 0.7pt solid var(--hairline);
+  border-radius: 800pt;
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: 8pt;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.poster-hero {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8pt;
+  margin-top: 11pt;
+}
+
+.poster-hero__copy {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.poster-kicker {
+  display: flex;
+  align-items: center;
+  gap: 5pt;
+  color: var(--ink-soft);
+  font-size: 8.5pt;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.poster-kicker::before {
+  content: '';
+  flex: none;
+  width: 6pt;
+  height: 6pt;
+  border-radius: 50%;
+  background: var(--primary);
+}
+
+.poster-headline {
+  margin-top: 7pt;
+  font-size: 40pt;
+  font-weight: 700;
+  line-height: 1.01;
+  letter-spacing: -0.033em;
+  text-wrap: balance;
+}
+
+.poster-headline__line {
+  display: block;
+}
+
+.poster-sub {
+  max-width: 405pt;
+  margin-top: 8pt;
+  color: var(--ink-soft);
+  font-size: 11.4pt;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.poster-hero__orbs {
+  position: relative;
+  flex: none;
+  width: 86pt;
+  height: 104pt;
+}
+
+.poster-hero__orbs .orb-svg {
+  position: absolute;
+}
+
+.poster-hero__orbs .orb-pink { left: 0; top: 12pt; }
+.poster-hero__orbs .orb-aqua { right: 0; top: 0; }
+.poster-hero__orbs .orb-grass { right: 2pt; bottom: 2pt; }
+.poster-hero__orbs .orb-uv { left: 10pt; bottom: 0; }
+.poster-hero__orbs .orb-saffron { right: 30pt; top: 20pt; }
+
+/* URL + QR */
+
+.poster-url-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 152pt;
+  gap: 12pt;
+  align-items: center;
+  margin-top: 11pt;
+  padding: 13pt 16pt;
+  border: 0.9pt solid var(--hairline);
+  border-radius: 17pt;
+  background: var(--surface);
+}
+
+.poster-url__copy {
+  min-width: 0;
+}
+
+.poster-small-label {
+  color: var(--ink-meta);
+  font-size: 9pt;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.poster-url {
+  display: flex;
+  flex-direction: column;
+  margin-top: 4pt;
+  color: var(--ink);
+  font-size: 25pt;
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+
+.poster-url__note {
+  margin-top: 6pt;
+  color: var(--ink-soft);
+  font-size: 9.4pt;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.poster-qr {
+  min-width: 0;
+  text-align: center;
+}
+
+.poster-qr img {
+  display: block;
+  width: 126pt;
+  height: 126pt;
+  margin-inline: auto;
+}
+
+.poster-qr figcaption {
+  margin-top: 4pt;
+  color: var(--ink);
+  font-size: 9pt;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+/* What you can check + licence details */
+
+.poster-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16pt;
+  align-items: start;
+  margin-top: 12pt;
+}
+
+.poster-section-title {
+  font-size: 12.4pt;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+.poster-checks ul {
+  display: grid;
+  gap: 8pt;
+  margin-top: 8pt;
+  list-style: none;
+}
+
+.poster-checks li {
+  display: flex;
+  align-items: flex-start;
+  gap: 6pt;
+}
+
+.poster-checks li .orb-svg {
+  margin-top: 1pt;
+}
+
+.poster-checks__body {
+  min-width: 0;
+}
+
+.poster-checks__title {
+  font-size: 11pt;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+
+.poster-checks__text {
+  margin-top: 2pt;
+  color: var(--ink-soft);
+  font-size: 9.3pt;
+  font-weight: 500;
+  line-height: 1.38;
+}
+
+.poster-licence {
+  padding: 13pt 14pt;
+  border: 0.9pt solid var(--hairline);
+  border-radius: 15pt;
+  background: var(--surface);
+}
+
+.poster-licence dl {
+  display: grid;
+  gap: 7pt;
+  margin-top: 8pt;
+}
+
+.poster-licence dt {
+  color: var(--ink-meta);
+  font-size: 8.4pt;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.poster-licence dd {
+  margin-top: 1.5pt;
+  color: var(--ink);
+  font-size: 9.4pt;
+  font-weight: 500;
+  line-height: 1.38;
+  overflow-wrap: anywhere;
+}
+
+.poster-licence dd.poster-licence__strong {
+  font-size: 10.5pt;
+  font-weight: 700;
+}
+
+.poster-licence__list {
+  display: grid;
+  gap: 2pt;
+  margin-top: 1pt !important;
+  list-style: none;
+}
+
+.poster-licence__list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2pt 5pt;
+}
+
+.poster-licence__form {
+  display: inline-block;
+  padding: 1pt 4pt;
+  border: 0.6pt solid var(--hairline);
+  border-radius: 4pt;
+  background: var(--canvas);
+  color: var(--ink-soft);
+  font-size: 7pt;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.poster-licence__number {
+  font-size: 10pt;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.005em;
+  white-space: nowrap;
+}
+
+/* Corrections band */
+
+.poster-corrections {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14pt;
+  margin-top: 12pt;
+  padding: 13pt 16pt;
+  border-radius: 15pt;
+  background: var(--orb-saffron);
+  color: var(--ink);
+}
+
+.poster-corrections__copy {
+  min-width: 0;
+}
+
+.poster-corrections .poster-section-title {
+  font-size: 12.2pt;
+}
+
+.poster-corrections__text {
+  max-width: 350pt;
+  margin-top: 3pt;
+  font-size: 9.3pt;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.poster-corrections__hours {
+  margin-top: 3pt;
+  color: var(--ink-soft);
+  font-size: 9pt;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.poster-corrections__hours strong {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.poster-phone {
+  flex: none;
+  text-align: right;
+}
+
+.poster-phone__label {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 8.4pt;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.poster-phone__number {
+  display: block;
+  margin-top: 3pt;
+  color: var(--ink);
+  font-size: 20pt;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+/* Legal footer on ink (kept light so it stays legible in print) */
+
+.poster-legal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2pt 12pt;
+  margin-top: auto;
+  padding: 8pt 12pt;
+  border-radius: 12pt;
+  background: var(--ink);
+  color: #fff;
+}
+
+.poster-legal__line {
+  flex: 1 1 300pt;
+  color: #fff;
+  font-size: 8.2pt;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.poster-legal__version {
+  flex: 1 1 150pt;
+  color: #f3ece8;
+  font-size: 7.6pt;
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: right;
+}
+
+/* Hindi poster adjustments */
+
+html[lang='hi'] .poster-sheet {
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+
+html[lang='hi'] .poster-headline {
+  font-size: 32pt;
+  line-height: 1.24;
+  letter-spacing: 0;
+}
+
+html[lang='hi'] .poster-sub {
+  font-size: 10.6pt;
+  line-height: 1.58;
+}
+
+html[lang='hi'] .poster-url {
+  letter-spacing: -0.03em;
+}
+
+html[lang='hi'] .poster-brand__name,
+html[lang='hi'] .poster-section-title,
+html[lang='hi'] .poster-checks__title,
+html[lang='hi'] .poster-phone__number {
+  line-height: 1.35;
+  letter-spacing: 0;
+}
+
+html[lang='hi'] .poster-checks__text,
+html[lang='hi'] .poster-corrections__text,
+html[lang='hi'] .poster-licence dd,
+html[lang='hi'] .poster-legal__line {
+  line-height: 1.5;
+}
+
+html[lang='hi'] .poster-label {
+  font-size: 8.6pt;
+}
+
+/* ---------- Screen responsiveness ---------- */
+
+@media screen and (max-width: 760px) {
+  .poster-toolbar__hint {
+    display: none;
+  }
+
+  .poster-toolbar__inner {
+    align-items: center;
+  }
+
+  .poster-toolbar__actions {
+    width: 100%;
+  }
+
+  .poster-toolbar__actions .lang-switch {
+    margin-right: auto;
+  }
+
+  .poster-stage {
+    padding: 14px 8px 28px;
+  }
+}
+
+@media screen and (max-width: 420px) {
+  .poster-toolbar .btn {
+    padding: 9px 13px;
+    font-size: 12.5px;
+  }
+}
+
+/* ---------- Print: exactly one A4 portrait page ---------- */
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+
+  html,
+  body {
+    width: 210mm !important;
+    height: 297mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    background: #fff !important;
+  }
+
+  body.poster-page {
+    background: #fff !important;
+  }
+
+  .no-print,
+  .poster-toolbar,
+  .skip-link {
+    display: none !important;
+  }
+
+  .poster-stage {
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .poster-frame {
+    width: 210mm !important;
+    height: 297mm !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+  }
+
+  .poster-sheet {
+    position: static !important;
+    width: 210mm !important;
+    height: 297mm !important;
+    margin: 0 !important;
+    transform: none !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    break-after: avoid;
+    page-break-after: avoid;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .poster-sheet * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}
